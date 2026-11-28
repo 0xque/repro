@@ -293,6 +293,7 @@ test('Worker entry point keeps one operable tab attached through the reading-rul
           const row = proof.getBoundingClientRect(), ruler = rail.getBoundingClientRect();
           samples.push({ scroll, y: line.top, bottom: marker.bottom, clearance: line.top - marker.bottom, border,
             railCenter: (ruler.top + ruler.bottom) / 2,
+            radius: parseFloat(getComputedStyle(dot).borderRadius),
             scale: marker.height / dot.offsetHeight, docked: rule.hasAttribute('data-specimen-docked'),
             borderDelta: line.top - (row.bottom - border), thickness: line.height,
             markerX: marker.left + marker.width / 2,
@@ -329,6 +330,9 @@ test('Worker entry point keeps one operable tab attached through the reading-rul
       assert.ok(apex.scroll > compression.scroll && apex.clearance > settled.clearance + 7);
       near(settled.markerX, settled.expectedX, .05);
       near(settled.markerY, settled.filenameY, .05);
+      assert.ok(apex.radius > 48, 'the rebound stays round');
+      near(settled.radius, 22, .1);
+      assert.ok(frames.at(-1).radius > 48, 'the marker rounds out after release');
       const rebound = dockedFrames.filter(frame => frame.scroll > compression.scroll);
       for (let i = 1; i < rebound.length; i++) {
         const previous = rebound[i - 1], current = rebound[i];
@@ -338,12 +342,13 @@ test('Worker entry point keeps one operable tab attached through the reading-rul
       }
 
       for (const [name, sample] of [['drop', frames[Math.floor(firstContact / 2)]],
-        ['contact', compression], ['rebound', apex], ['settled', settled], ['reverse-contact', compression]]) {
+        ['contact', compression], ['rebound', apex], ['settled', settled], ['reverse-square', settled], ['reverse-contact', compression]]) {
         await page.evaluate(scroll => scrollTo({ top: scroll, behavior: 'instant' }), sample.scroll);
-        await page.waitForFunction(({ y, bottom }) => {
+        await page.waitForFunction(({ y, bottom, radius }) => {
           const line = document.querySelector('.repro-reading-rule').getBoundingClientRect();
-          const dot = document.querySelector('.repro-section-dot i').getBoundingClientRect();
-          return Math.abs(line.top - y) < .05 && Math.abs(dot.bottom - bottom) < .05;
+          const dot = document.querySelector('.repro-section-dot i');
+          return Math.abs(line.top - y) < .05 && Math.abs(dot.getBoundingClientRect().bottom - bottom) < .05 &&
+            Math.abs(parseFloat(getComputedStyle(dot).borderRadius) - radius) < .1;
         }, sample);
         if (screenshots) await page.screenshot({ path: join(screenshots, 'specimen-' + name + '.png'), scale: 'css' });
       }
