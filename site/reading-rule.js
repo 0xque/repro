@@ -128,7 +128,8 @@ export function mountReadingRule(ruler) {
     dot.style.setProperty('--dot-y', y - articleTop + scrollTop - diameter / 2 + 'px');
     dot.style.setProperty('--dot-scale-y', scaleY);
     dot.style.setProperty('--dot-scale-x', 1 + (1 - scaleY) * .85);
-    dot.style.setProperty('--dot-radius', (50 - 30 * ease((1 - scaleY) / .76)) + '%');
+    const radius = 50 - 30 * ease((1 - scaleY) / .76);
+    dot.style.setProperty('--dot-radius', mix(radius, 22, marker.square ?? 0) + '%');
     dot.style.setProperty('--dot-opacity', opacity);
     dot.setAttribute('data-positioned', '');
   }

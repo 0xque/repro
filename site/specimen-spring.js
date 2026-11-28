@@ -60,6 +60,7 @@ export function specimenSpring(specimen, timing, { scrollTop, rail, diameter, ma
     ? peak * ease((time - .22) / .36)
     : mix(peak, settleClearance, ease((time - .58) / .42));
   const dockedMarkerY = borderY - clearance - diameter * scaleY / 2;
+  const square = ease((scrollTop - settledAt) / ((releaseAt - settledAt) * .6)) * (1 - release);
 
   return {
     y, locked, extension: 1 - release, thickness: mix(specimen.border, 1, release),
@@ -67,6 +68,7 @@ export function specimenSpring(specimen, timing, { scrollTop, rail, diameter, ma
       x: mix(specimen.x, marker.x, release),
       y: mix(dockedMarkerY, marker.y, release),
       scaleY: mix(scaleY, marker.scaleY, release),
+      square,
     },
   };
 }
