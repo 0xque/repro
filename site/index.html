@@ -31,7 +31,7 @@ main{padding:48px 0 56px}h1{font:400 clamp(2.1rem,5.4vw,3.5rem)/1.05 var(--serif
     .repro-endmark span::before{
       content:"REPRO" / ""; inset:0; color:transparent;
       background:linear-gradient(155deg,#a6927955,#95723b71 50%,#6955457a 100%);
-      background-clip:text; transform:translate(var(--slip-x,10px),-8px) skewX(-5deg);
+      background-clip:text; transform:translate(9px,-7px) skewX(-4deg);
       mask:url(#repro-foil-trail);
     }
     .repro-endmark span::after{
@@ -197,9 +197,9 @@ line-minimap{--minimap-inset: 32px;--minimap-minor: 24px;--minimap-major: 40px;-
 <svg class="repro-foil-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
   <filter id="repro-foil-soften" filterUnits="userSpaceOnUse" x="-72" y="-72" width="144" height="144">
     <feGaussianBlur stdDeviation="3" result="soft"/>
-    <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="6" result="grain"/>
-    <feDisplacementMap in="soft" in2="grain" scale="20" xChannelSelector="R" yChannelSelector="G" result="wake"/>
-    <feGaussianBlur in="wake" stdDeviation="5"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="6" result="grain"/>
+    <feDisplacementMap in="soft" in2="grain" scale="10" xChannelSelector="R" yChannelSelector="G" result="wake"/>
+    <feGaussianBlur in="wake" stdDeviation="6"/>
   </filter>
   <g id="repro-foil-field" filter="url(#repro-foil-soften)" fill="none" stroke="white" stroke-linecap="round"/>
   <mask id="repro-foil-trail" x="0" y="0" width="100%" height="100%" maskContentUnits="userSpaceOnUse">
@@ -219,7 +219,7 @@ if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventList
   const filter = document.getElementById('repro-foil-soften');
   const enabled = matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
   if (!CSS.supports('background-clip:text') || !CSS.supports('mask:url(#repro-foil-trail)')) return;
-  const lifetime = 760;
+  const lifetime = 620;
   const wakes = Array.from({ length:14 }, () => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     field.append(path);
@@ -256,15 +256,17 @@ if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventList
       pending = undefined;
       if (x >= -18 && x <= bounds.width + 18 && y >= -22 && y <= bounds.height + 22) {
         const r = Math.max(18, Math.min(50, bounds.height * .255));
-        const distance = last ? Math.hypot(x - last.x, y - last.y) : 0;
+        const prior = last ?? strokes.at(-1);
+        const distance = prior ? Math.hypot(x - prior.x, y - prior.y) : 0;
+        const jump = prior && distance > r * 3.6;
+        // Keep one wake. A long pointer jump must not leave an isolated second impression.
+        if (jump) strokes = [];
         if (!last || distance >= 7) {
-          const from = last && distance < r * 2.8 ? last : { x:x - .35, y:y - .35 };
+          const from = !jump && prior ? prior : { x:x - .35, y:y - .35 };
           strokes.push({ x, y, ax:from.x, ay:from.y, r, at:time });
           if (strokes.length > wakes.length) strokes.shift();
-          const direction = Math.sign(x - from.x);
           mark.style.setProperty('--liquid-x', (100*x/width).toFixed(1)+'%');
           mark.style.setProperty('--liquid-y', (100*y/height).toFixed(1)+'%');
-          mark.style.setProperty('--slip-x', (8 + direction*4)+'px');
           last = { x, y };
         }
       } else last = undefined;
