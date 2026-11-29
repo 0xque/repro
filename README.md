@@ -4,6 +4,8 @@
 
 REPRO captures a reproducible checkout failure in a dedicated Chromium instance and exports a reviewed `.repro` capsule. Replay restores synthetic PostgreSQL state, routes a fake shipping quote, and runs the recorded scenario. The capsule can also be opened for inspection without starting Docker.
 
+[Project site](https://repro.0xque.com/)
+
 ## Run the demo
 
 Use Linux x86-64 with a local Docker Engine at `/var/run/docker.sock`, Node.js `26.13.0`, and npm `12.2.1`. Allow network access during tool and image preparation. The Playwright and PostgreSQL image needs several gigabytes of disk space. The subsequent capture and replay containers run offline.
