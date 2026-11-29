@@ -17,27 +17,33 @@ main{padding:48px 0 56px}h1{font:400 clamp(2.1rem,5.4vw,3.5rem)/1.05 var(--serif
 .repro-endmark span{display:block;white-space:nowrap;margin-block:clamp(1.5rem,4.85cqi,2.1rem);font:520 29.85cqi/.88 "REPRO Bodoni Moda",Didot,Georgia,serif;font-size:min(29.85cqi,max(1rem,calc((100dvh - 148px)/.88)));color:#29271f;transform:translate(.01em,.028em)}
 @supports(background-clip:text){.repro-endmark span{background:linear-gradient(180deg,#29271f 0 72%,#514c3d 100%);background-clip:text;color:transparent}}
 @media(forced-colors:active){.repro-endmark span{background:none;color:CanvasText}}
-/* One text clip for both states. Only the area around the pointer catches the light. */
-@property --foil-strength {
-  syntax:"<number>";
-  inherits:false;
-  initial-value:0;
-}
+/* The same wake reveals the foil in the type and disturbs the paper around it. */
+.repro-foil-defs{position:absolute;pointer-events:none}
+.repro-endmark span::before,.repro-endmark span::after{display:none}
 @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
-  @supports (background-clip:text) and (color:rgb(0 0 0 / calc(.5 * 1))){
-    .repro-endmark span{
-      --foil-strength:0;
-      transition:--foil-strength .32s ease-out;
-      background-image:
-        radial-gradient(ellipse 32% 93% at var(--foil-x,50%) var(--foil-y,50%),
-          rgb(224 180 87 / var(--foil-strength)) 0%,
-          rgb(207 153 55 / var(--foil-strength)) 42%,
-          rgb(188 135 43 / calc(.62 * var(--foil-strength))) 63%,
-          rgb(175 120 36 / calc(.19 * var(--foil-strength))) 82%,
-          rgb(175 120 36 / 0) 100%),
-        linear-gradient(180deg,#29271f 0 72%,#514c3d 100%);
+  @supports (background-clip:text) and (mask:url(#repro-foil-trail)){
+    .repro-endmark span[data-foil]::before,.repro-endmark span[data-foil]::after{
+      display:block;
+      position:absolute;
+      pointer-events:none;
+      user-select:none;
     }
-    .repro-endmark span[data-foil]{--foil-strength:1;transition-duration:.08s}
+    .repro-endmark span::before{
+      content:"REPRO" / ""; inset:0; color:transparent;
+      background:linear-gradient(155deg,#a6927955,#95723b71 50%,#6955457a 100%);
+      background-clip:text; transform:translate(var(--slip-x,10px),-8px) skewX(-5deg);
+      mask:url(#repro-foil-trail);
+    }
+    .repro-endmark span::after{
+      content:"REPRO" / "";
+      inset:0;
+      color:transparent;
+      background:
+        radial-gradient(ellipse 38% 70% at var(--liquid-x,50%) var(--liquid-y,48%),#edcc909f 0%,#a46d3333 51%,transparent 85%),
+        linear-gradient(170deg,#4a3323 5%,#90643a 32%,#d7ae6f 42%,#b78142 62%,#4e392b 95%);
+      background-clip:text;
+      mask:url(#repro-foil-trail);
+    }
   }
 }
 /* The footer owns the rule and tab, including when the ruler is unavailable. */
@@ -188,39 +194,109 @@ line-minimap{--minimap-inset: 32px;--minimap-minor: 24px;--minimap-major: 40px;-
 <p class="small" id="limits">The included checkout fixture is the only supported target today. No hosted runner, uploads, or public installer.</p>
 </main><footer class="footer">A project note from <a href="https://querencia.art/">0xque</a>.</footer></div>
 <div class="repro-endmark-band"><div class="repro-reading-rule"><a class="repro-finish-link" href="https://github.com/0xQuerencia/repro" title="Private repository. GitHub access required." aria-label="REPRO on GitHub (private repository, access required)"><span class="repro-finish-label"><span class="repro-finish-text">REPRO ON GITHUB</span><span aria-hidden="true">↗</span></span></a></div><div class="wrap"><div id="repro-endmark" class="repro-endmark"><span>REPRO</span></div></div></div>
+<svg class="repro-foil-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <filter id="repro-foil-soften" filterUnits="userSpaceOnUse" x="-72" y="-72" width="144" height="144">
+    <feGaussianBlur stdDeviation="3" result="soft"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="6" result="grain"/>
+    <feDisplacementMap in="soft" in2="grain" scale="20" xChannelSelector="R" yChannelSelector="G" result="wake"/>
+    <feGaussianBlur in="wake" stdDeviation="5"/>
+  </filter>
+  <g id="repro-foil-field" filter="url(#repro-foil-soften)" fill="none" stroke="white" stroke-linecap="round"/>
+  <mask id="repro-foil-trail" x="0" y="0" width="100%" height="100%" maskContentUnits="userSpaceOnUse">
+    <use href="#repro-foil-field"/>
+  </mask>
+  <mask id="repro-foil-spill" x="0" y="0" width="100%" height="100%" maskContentUnits="userSpaceOnUse">
+    <use href="#repro-foil-field" transform="translate(32 32)"/>
+  </mask>
+</defs></svg>
 <script>
 const copy = document.getElementById('copy');
 if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventListener('click',async()=>{const status=document.getElementById('copy-state');try{await navigator.clipboard.writeText(document.getElementById('cmd').textContent);status.textContent='Copied.';}catch{status.textContent='Could not copy. Select the command text to copy it.';}});}
 (() => {
   const mark = document.querySelector('#repro-endmark span');
+  const area = document.getElementById('repro-endmark');
+  const field = document.getElementById('repro-foil-field');
+  const filter = document.getElementById('repro-foil-soften');
   const enabled = matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
-  if (!CSS.supports('background-clip:text') || !CSS.supports('color:rgb(0 0 0 / calc(.5 * 1))')) return;
+  if (!CSS.supports('background-clip:text') || !CSS.supports('mask:url(#repro-foil-trail)')) return;
+  const lifetime = 760;
+  const wakes = Array.from({ length:14 }, () => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    field.append(path);
+    return path;
+  });
   let frame = 0;
-  let point;
+  let pending;
+  let last;
+  let strokes = [];
+  let width = 0;
+  let height = 0;
   const clear = () => {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    point = undefined;
+    pending = last = undefined;
+    strokes = [];
     mark.removeAttribute('data-foil');
   };
-  mark.addEventListener('pointermove', (event) => {
-    if (!enabled.matches || event.pointerType !== 'mouse') return;
-    point = { x: event.clientX, y: event.clientY };
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
+  const paint = (time) => {
+    frame = 0;
+    strokes = strokes.filter(stroke => time - stroke.at < lifetime);
+    if (pending) {
       const bounds = mark.getBoundingClientRect();
-      const percent = (n) => Math.max(0, Math.min(100, n * 100));
-      const x = percent((point.x - bounds.left) / bounds.width);
-      const y = percent((point.y - bounds.top) / bounds.height);
-      mark.style.setProperty('--foil-x', x.toFixed(1) + '%');
-      mark.style.setProperty('--foil-y', y.toFixed(1) + '%');
-      mark.setAttribute('data-foil', '');
-    });
-  }, { passive:true });
-  mark.addEventListener('pointerleave', clear);
-  mark.addEventListener('pointercancel', clear);
+      if (width !== bounds.width || height !== bounds.height) {
+        width = bounds.width;
+        height = bounds.height;
+        filter.setAttribute('width', width + 144);
+        filter.setAttribute('height', height + 144);
+        strokes = [];
+        last = undefined;
+      }
+      const x = pending.x - bounds.left;
+      const y = pending.y - bounds.top;
+      pending = undefined;
+      if (x >= -18 && x <= bounds.width + 18 && y >= -22 && y <= bounds.height + 22) {
+        const r = Math.max(18, Math.min(50, bounds.height * .255));
+        const distance = last ? Math.hypot(x - last.x, y - last.y) : 0;
+        if (!last || distance >= 7) {
+          const from = last && distance < r * 2.8 ? last : { x:x - .35, y:y - .35 };
+          strokes.push({ x, y, ax:from.x, ay:from.y, r, at:time });
+          if (strokes.length > wakes.length) strokes.shift();
+          const direction = Math.sign(x - from.x);
+          mark.style.setProperty('--liquid-x', (100*x/width).toFixed(1)+'%');
+          mark.style.setProperty('--liquid-y', (100*y/height).toFixed(1)+'%');
+          mark.style.setProperty('--slip-x', (8 + direction*4)+'px');
+          last = { x, y };
+        }
+      } else last = undefined;
+    }
+    for (let i = 0; i < wakes.length; i++) {
+      const path = wakes[i];
+      const stroke = strokes[i];
+      if (!stroke) { path.setAttribute('opacity', '0'); continue; }
+      const t = Math.max(0, (time - stroke.at) / lifetime);
+      const { x, y, ax, ay, r } = stroke;
+      const mx = (x + ax) / 2 + Math.sin(ax * .09) * t * 10;
+      const my = (y + ay) / 2 + Math.cos(x * .041) * t * 9.92;
+      path.setAttribute('d', 'M' + ax + ' ' + ay + ' Q' + mx + ' ' + my + ' ' + x + ' ' + y);
+      path.setAttribute('stroke-width', (r * (1.7 + t * .4)).toFixed(2));
+      path.setAttribute('opacity', ((1 - t) ** 1.7).toFixed(3));
+    }
+    mark.toggleAttribute('data-foil', strokes.length > 0);
+    if (strokes.length) frame = requestAnimationFrame(paint);
+    else last = undefined;
+  };
+  const move = (event) => {
+    if (!enabled.matches || event.pointerType !== 'mouse') return;
+    pending = { x:event.clientX, y:event.clientY };
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+  const leave = () => { pending = last = undefined; };
+  area.addEventListener('pointerenter', move, { passive:true });
+  area.addEventListener('pointermove', move, { passive:true });
+  area.addEventListener('pointerleave', leave);
+  area.addEventListener('pointercancel', clear);
   window.addEventListener('blur', clear);
+  window.addEventListener('resize', clear);
   enabled.addEventListener('change', clear);
 })();
 /* BEGIN GENERATED MINIMAP JS */
