@@ -19,20 +19,24 @@ main{padding:48px 0 56px}h1{font:400 clamp(2.1rem,5.4vw,3.5rem)/1.05 var(--serif
 @media(forced-colors:active){.repro-endmark span{background:none;color:CanvasText}}
 /* The same wake reveals the foil in the type and disturbs the paper around it. */
 .repro-foil-defs{position:absolute;pointer-events:none}
-.repro-endmark span::before,.repro-endmark span::after{display:none}
+.repro-endmark>span{grid-area:1/1;z-index:1}
+.repro-endmark>.repro-registration-shadow{display:none;z-index:0;pointer-events:none;user-select:none}
+.repro-endmark span::after{display:none}
 @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   @supports (background-clip:text) and (mask:url(#repro-foil-trail)){
-    .repro-endmark span[data-foil]::before,.repro-endmark span[data-foil]::after{
+    .repro-endmark span[data-foil]::after{
       display:block;
       position:absolute;
       pointer-events:none;
       user-select:none;
     }
-    .repro-endmark span::before{
-      content:"REPRO" / ""; inset:0; color:transparent;
-      background:linear-gradient(155deg,#a6927955,#95723b71 50%,#6955457a 100%);
-      background-clip:text; transform:translate(9px,-7px) skewX(-4deg);
+    .repro-endmark > .repro-registration-shadow[data-shadow]{
+      display:block;
+      color:#87735b;
+      opacity:.36;
+      background:none;
       mask:url(#repro-foil-trail);
+      transform:translate(calc(.01em + 9px),calc(.028em - 7px)) skewX(-4deg);
     }
     .repro-endmark span::after{
       content:"REPRO" / "";
@@ -40,7 +44,7 @@ main{padding:48px 0 56px}h1{font:400 clamp(2.1rem,5.4vw,3.5rem)/1.05 var(--serif
       color:transparent;
       background:
         radial-gradient(ellipse 38% 70% at var(--liquid-x,50%) var(--liquid-y,48%),#edcc909f 0%,#a46d3333 51%,transparent 85%),
-        linear-gradient(170deg,#4a3323 5%,#90643a 32%,#d7ae6f 42%,#b78142 62%,#4e392b 95%);
+        linear-gradient(170deg,#a26f3e 5%,#bf8c53 32%,#e2bc80 42%,#b78142 62%,#a17449 95%);
       background-clip:text;
       mask:url(#repro-foil-trail);
     }
@@ -220,6 +224,11 @@ if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventList
   const enabled = matchMedia('(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
   if (!CSS.supports('background-clip:text') || !CSS.supports('mask:url(#repro-foil-trail)')) return;
   const lifetime = 620;
+  const shadow = document.createElement('span');
+  shadow.className = 'repro-registration-shadow';
+  shadow.setAttribute('aria-hidden','true');
+  shadow.textContent = mark.textContent;
+  area.append(shadow);
   const wakes = Array.from({ length:14 }, () => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     field.append(path);
@@ -237,6 +246,7 @@ if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventList
     pending = last = undefined;
     strokes = [];
     mark.removeAttribute('data-foil');
+    shadow.removeAttribute('data-shadow');
   };
   const paint = (time) => {
     frame = 0;
@@ -284,6 +294,7 @@ if(navigator.clipboard?.writeText){copy.classList.add('ready');copy.addEventList
       path.setAttribute('opacity', ((1 - t) ** 1.7).toFixed(3));
     }
     mark.toggleAttribute('data-foil', strokes.length > 0);
+    shadow.toggleAttribute('data-shadow', strokes.length > 0);
     if (strokes.length) frame = requestAnimationFrame(paint);
     else last = undefined;
   };
